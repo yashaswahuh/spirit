@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { NavTab } from './BottomNav';
 import { CURRENT_APP_VERSION, CURRENT_SITE_VERSION } from '../../utils/updater';
+import { useUiStyle } from '../../utils/preferences';
 
 export interface SidebarProps {
   activeTab: NavTab;
@@ -31,6 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSemesterSwitcher,
   pendingTasksCount,
 }) => {
+  const isExpressive = useUiStyle() === 'expressive';
   const navItems = [
     { id: 'home' as NavTab, label: 'Home', icon: Home, description: 'Dashboard & Today' },
     { id: 'attendance' as NavTab, label: 'Attendance', icon: CheckCircle2, description: 'Subjects & Safe Bunks' },
@@ -45,6 +47,98 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'grades' as NavTab, label: 'Grades', icon: GraduationCap, description: 'GPA & Performance' },
     { id: 'more' as NavTab, label: 'More', icon: MoreHorizontal, description: 'Settings & Storage' },
   ];
+
+  if (isExpressive) {
+    return (
+      <aside
+        className="hidden lg:flex flex-col w-72 bg-[var(--md-surface-container-low)] h-screen sticky top-0 flex-shrink-0 z-30 select-none justify-between p-4"
+        aria-label="Desktop Navigation Sidebar"
+      >
+        <div>
+          <div className="px-3 py-4 mb-2">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-[18px] bg-[var(--md-primary)] text-[var(--md-on-primary)] flex items-center justify-center font-black text-xl shadow-md flex-shrink-0">
+                S
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xl font-extrabold text-[var(--md-on-surface)] tracking-tight flex items-center gap-1.5 flex-wrap">
+                  Spirit
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] font-mono">
+                    v{CURRENT_APP_VERSION}
+                  </span>
+                </h1>
+                {onOpenSemesterSwitcher ? (
+                  <button
+                    type="button"
+                    onClick={onOpenSemesterSwitcher}
+                    className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface-variant)] hover:bg-[var(--md-secondary-container)] hover:text-[var(--md-on-secondary-container)] text-xs font-semibold transition-colors text-left cursor-pointer max-w-full"
+                    title="Click to switch or manage semesters"
+                  >
+                    <span className="truncate">{termName || 'Semester 1'}</span>
+                    <span className="text-[10px]">&rarr;</span>
+                  </button>
+                ) : (
+                  <p className="text-xs text-[var(--md-on-surface-variant)] truncate mt-0.5">
+                    {termName || 'Semester Dashboard'}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <nav className="space-y-1.5 mt-2" aria-label="Main Navigation">
+            {navItems.map(item => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onTabChange(item.id)}
+                  className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-full text-sm transition-all m3-spring cursor-pointer ${
+                    isActive
+                      ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] font-bold shadow-xs'
+                      : 'text-[var(--md-on-surface-variant)] hover:bg-[var(--md-surface-container-high)] hover:text-[var(--md-on-surface)] font-medium'
+                  }`}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <Icon
+                    className={`w-5 h-5 flex-shrink-0 ${
+                      isActive ? 'stroke-[2.4]' : 'stroke-[1.9]'
+                    }`}
+                  />
+                  <div className="text-left min-w-0 flex-1 flex items-center justify-between gap-2">
+                    <span className="truncate">{item.label}</span>
+                    {item.badge !== undefined && item.badge > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-[var(--md-primary)] text-[var(--md-on-primary)]">
+                        {item.badge}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="pt-3">
+          <button
+            onClick={onToggleTheme}
+            className="w-full flex items-center justify-between px-4 py-3 rounded-full text-xs font-bold bg-[var(--md-surface-container)] text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] transition-colors m3-spring min-h-[46px] cursor-pointer"
+            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            <span className="flex items-center gap-2.5">
+              {isDark ? <Moon className="w-4 h-4 text-[var(--md-primary)]" /> : <Sun className="w-4 h-4 text-amber-500" />}
+              <span>{isDark ? 'Dark Mode' : 'Light Mode'}</span>
+            </span>
+            <span className="text-[11px] text-[var(--md-on-surface-variant)] font-mono">
+              {isDark ? 'ON' : 'OFF'}
+            </span>
+          </button>
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <aside

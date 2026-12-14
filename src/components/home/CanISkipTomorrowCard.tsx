@@ -45,7 +45,7 @@ export const CanISkipTomorrowCard: React.FC<CanISkipTomorrowCardProps> = ({
         <button
           type="button"
           onClick={onOpenWhatIfModal}
-          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+          className="text-xs font-bold px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors flex items-center gap-1 shrink-0"
         >
           Planner <ArrowRight className="w-3.5 h-3.5" />
         </button>
@@ -74,7 +74,7 @@ export const CanISkipTomorrowCard: React.FC<CanISkipTomorrowCardProps> = ({
         <button
           type="button"
           onClick={onOpenWhatIfModal}
-          className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+          className="text-xs font-bold px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 transition-colors flex items-center gap-1 shrink-0"
         >
           Planner <ArrowRight className="w-3.5 h-3.5" />
         </button>

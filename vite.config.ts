@@ -95,5 +95,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     setupFiles: ['./src/test-setup.ts'],
+    server: {
+      deps: {
+        inline: ['@material/material-color-utilities'],
+      },
+    },
   },
 });

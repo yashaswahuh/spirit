@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
+import { applyM3ExpressiveTokens } from './m3Theme';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type AccentPreference = 'indigo' | 'emerald' | 'violet' | 'rose' | 'amber' | 'cyan';
+export type UiStylePreference = 'expressive' | 'classic';
 export type WeekStartDay = 1 | 0; // 1 = Monday, 0 = Sunday
 export type TimeFormat = '12h' | '24h';
 export type DateFormatPattern = 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'MM/DD/YYYY';
@@ -77,6 +79,8 @@ export const applyTheme = (pref: ThemePreference = getThemePreference()): boolea
     } else {
       document.documentElement.classList.remove('dark');
     }
+    const accentHex = ACCENT_COLORS[getAccentPreference()]?.hex || ACCENT_COLORS.indigo.hex;
+    applyM3ExpressiveTokens(accentHex, isDark);
   }
   return isDark;
 };
@@ -88,12 +92,52 @@ export const getAccentPreference = (): AccentPreference => {
 export const applyAccent = (accent: AccentPreference = getAccentPreference()): void => {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.accent = accent;
+    const accentHex = ACCENT_COLORS[accent]?.hex || ACCENT_COLORS.indigo.hex;
+    applyM3ExpressiveTokens(accentHex, getEffectiveThemeIsDark());
   }
 };
 
 export const setAccentPreference = (accent: AccentPreference): void => {
   setStorageItem('spirit_accent_pref', accent);
   applyAccent(accent);
+};
+
+export const getUiStylePreference = (): UiStylePreference => {
+  const stored = getStorageItem('spirit_ui_style');
+  return stored === 'classic' ? 'classic' : 'expressive';
+};
+
+export const applyUiStyle = (style: UiStylePreference = getUiStylePreference()): void => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.ui = style;
+  }
+};
+
+export const setUiStylePreference = (style: UiStylePreference): void => {
+  setStorageItem('spirit_ui_style', style);
+  applyUiStyle(style);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('spirit_ui_style_changed', { detail: style }));
+  }
+};
+
+export const useUiStyle = (): UiStylePreference => {
+  const [style, setStyle] = useState<UiStylePreference>(getUiStylePreference);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const ce = e as CustomEvent<UiStylePreference>;
+      setStyle(ce.detail || getUiStylePreference());
+    };
+    window.addEventListener('spirit_ui_style_changed', handler);
+    window.addEventListener('storage', handler);
+    return () => {
+      window.removeEventListener('spirit_ui_style_changed', handler);
+      window.removeEventListener('storage', handler);
+    };
+  }, []);
+
+  return style;
 };
 
 export const getWeekStartDay = (): WeekStartDay => {
@@ -336,6 +380,7 @@ export interface AppPreferencesSnapshot {
   [key: string]: any;
   theme?: ThemePreference;
   accent?: AccentPreference;
+  uiStyle?: UiStylePreference;
   weekStart?: WeekStartDay;
   timeFormat?: TimeFormat;
   dateFormat?: DateFormatPattern;
@@ -367,6 +412,7 @@ export const exportPreferencesSnapshot = (): AppPreferencesSnapshot => {
   return {
     theme: getThemePreference(),
     accent: getAccentPreference(),
+    uiStyle: getUiStylePreference(),
     weekStart: getWeekStartDay(),
     timeFormat: getTimeFormat(),
     dateFormat: getDateFormat(),
@@ -390,6 +436,9 @@ export const restorePreferencesSnapshot = (snapshot: AppPreferencesSnapshot): vo
   }
   if (snapshot.accent) {
     setAccentPreference(snapshot.accent);
+  }
+  if (snapshot.uiStyle === 'expressive' || snapshot.uiStyle === 'classic') {
+    setUiStylePreference(snapshot.uiStyle);
   }
   if (snapshot.weekStart !== undefined && snapshot.weekStart !== null) {
     setWeekStartDay(snapshot.weekStart);

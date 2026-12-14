@@ -43,7 +43,7 @@ import { CalendarEventModal } from '../components/timetable/CalendarEventModal';
 import { PasteHolidaysModal } from '../components/timetable/PasteHolidaysModal';
 import { TermSettingsModal } from '../components/timetable/TermSettingsModal';
 import { TimetableUploadModal } from '../components/timetable/TimetableUploadModal';
-import { useDateFormat, formatDate } from '../utils/preferences';
+import { useDateFormat, formatDate, useUiStyle } from '../utils/preferences';
 import { SemesterSwitcherModal } from '../components/timetable/SemesterSwitcherModal';
 
 const ALL_DAYS: { day: Weekday; label: string; full: string }[] = [
@@ -58,6 +58,7 @@ const ALL_DAYS: { day: Weekday; label: string; full: string }[] = [
 
 export const TimetableScreen: React.FC = () => {
   const dateFormat = useDateFormat();
+  const isExpressive = useUiStyle() === 'expressive';
   const [activeTab, setActiveTab] = useState<'schedule' | 'overrides' | 'calendar'>('schedule');
 
   // Queries
@@ -198,7 +199,9 @@ export const TimetableScreen: React.FC = () => {
           onClick={() => setActiveTab('schedule')}
           className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all min-h-[44px] ${
             activeTab === 'schedule'
-              ? 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+              ? (isExpressive
+                ? 'rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] shadow-xs'
+                : 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 shadow-sm')
               : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
           }`}
         >
@@ -211,7 +214,9 @@ export const TimetableScreen: React.FC = () => {
           onClick={() => setActiveTab('overrides')}
           className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all min-h-[44px] ${
             activeTab === 'overrides'
-              ? 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+              ? (isExpressive
+                ? 'rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] shadow-xs'
+                : 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 shadow-sm')
               : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
           }`}
         >
@@ -229,7 +234,9 @@ export const TimetableScreen: React.FC = () => {
           onClick={() => setActiveTab('calendar')}
           className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all min-h-[44px] ${
             activeTab === 'calendar'
-              ? 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+              ? (isExpressive
+                ? 'rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] shadow-xs'
+                : 'bg-white dark:bg-gray-900 text-indigo-600 dark:text-indigo-400 shadow-sm')
               : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
           }`}
         >
@@ -288,7 +295,9 @@ export const TimetableScreen: React.FC = () => {
                   onClick={() => setSelectedDay(d.day)}
                   className={`flex-1 py-2 sm:py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all focus-visible:ring-2 focus-visible:ring-indigo-500 min-h-[44px] flex flex-col items-center justify-center ${
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200 dark:shadow-none'
+                      ? (isExpressive
+                        ? 'rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] shadow-sm'
+                        : 'bg-indigo-600 text-white shadow-md shadow-indigo-200 dark:shadow-none')
                       : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-800'
                   }`}
                 >

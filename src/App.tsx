@@ -24,6 +24,8 @@ import {
   applyTheme,
   getEffectiveThemeIsDark,
   applyAccent,
+  applyUiStyle,
+  useUiStyle,
 } from './utils/preferences';
 import { SemesterSwitcherModal } from './components/timetable/SemesterSwitcherModal';
 
@@ -35,9 +37,11 @@ const MainApp: React.FC = () => {
   const [themePref, setThemePrefState] = useState<ThemePreference>(getThemePreference);
   const [isDark, setIsDark] = useState<boolean>(() => getEffectiveThemeIsDark());
   const [isSemesterSwitcherOpen, setIsSemesterSwitcherOpen] = useState(false);
+  const uiStyle = useUiStyle();
 
   useEffect(() => {
     applyAccent();
+    applyUiStyle();
   }, []);
 
   useEffect(() => {
@@ -105,8 +109,16 @@ const MainApp: React.FC = () => {
   // If query is in-flight (Dexie initializing)
   if (profiles === undefined) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
+      <div
+        className={`min-h-screen flex items-center justify-center ${
+          uiStyle === 'expressive' ? 'bg-[var(--md-surface)]' : 'bg-gray-50 dark:bg-gray-950'
+        }`}
+      >
+        <div
+          className={`animate-spin rounded-full h-8 w-8 border-b-2 ${
+            uiStyle === 'expressive' ? 'border-[var(--md-primary)]' : 'border-indigo-600'
+          }`}
+        />
       </div>
     );
   }

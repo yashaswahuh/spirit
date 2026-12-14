@@ -9,7 +9,7 @@ import { getTodayTimetableSlots } from '../db/repositories/timetable.repo';
 import { markAttendance, deleteAttendanceRecord, reconcileSaturdayAttendanceRecords } from '../db/repositories/attendance.repo';
 import { updateExamClassMode } from '../db/repositories/task.repo';
 import { resolveSlotAttendanceWeight } from '../engine/timetable';
-import { getLabAttendanceRule, useDateFormat, formatDate } from '../utils/preferences';
+import { getLabAttendanceRule, useDateFormat, formatDate, useUiStyle } from '../utils/preferences';
 import { hasDemoData, clearDemoData, seedDemoData } from '../db/repositories/setup.repo';
 import { TodayClassesSection } from '../components/home/TodayClassesSection';
 import { CanISkipTomorrowCard } from '../components/home/CanISkipTomorrowCard';
@@ -247,22 +247,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToAttendance, 
 
   const dateFormat = useDateFormat();
   const formattedDate = formatDate(new Date(), dateFormat, { includeWeekday: true });
+  const isExpressive = useUiStyle() === 'expressive';
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const clampedPct = Math.min(100, Math.max(0, totalConducted > 0 ? overallPercentage : 100));
+  const strokeOffset = circumference - (clampedPct / 100) * circumference;
 
   return (
     <PageContainer maxWidth="xl" className="space-y-6 animate-fade-in">
       {/* Greeting Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-gray-100 dark:border-gray-800/80">
+      <div
+        className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 ${
+          isExpressive ? '' : 'border-b border-gray-100 dark:border-gray-800/80'
+        }`}
+      >
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+          <h2
+            className={`text-xl sm:text-2xl tracking-tight ${
+              isExpressive
+                ? 'font-extrabold text-[var(--md-on-surface)]'
+                : 'font-black text-gray-900 dark:text-white'
+            }`}
+          >
             Hello, {profile?.name || 'Student'} 👋
           </h2>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+          <p
+            className={`text-xs sm:text-sm mt-0.5 ${
+              isExpressive ? 'text-[var(--md-on-surface-variant)]' : 'text-gray-500 dark:text-gray-400'
+            }`}
+          >
             {formattedDate} • {activeTerm?.name || 'Current Term'}
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/40">
+          <span
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)]'
+                : 'rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-100 dark:border-indigo-900/40'
+            }`}
+          >
             <Clock className="w-3.5 h-3.5" />
             {todaySlots.length} Classes Today
           </span>
@@ -271,9 +296,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToAttendance, 
             <button
               type="button"
               onClick={onNavigateToTasks}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/40 transition-colors cursor-pointer"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                isExpressive
+                  ? 'rounded-full bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)] m3-spring'
+                  : 'rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900/40'
+              }`}
             >
-              <CheckSquare className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <CheckSquare className="w-3.5 h-3.5" />
               <span>
                 {pendingTasks.length > 0
                   ? `${pendingTasks.length} ${pendingTasks.length === 1 ? 'Task / Exam' : 'Tasks & Exams'}`
@@ -387,6 +416,96 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToAttendance, 
           />
 
           {/* Overall Attendance Hero Card */}
+          {isExpressive ? (
+            <div className="m3-card-tonal p-6 sm:p-7 space-y-5 relative overflow-hidden shadow-sm">
+              <div className="flex items-center justify-between gap-4">
+                <div className="space-y-2 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider opacity-80">
+                    Overall Attendance
+                  </span>
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <span className="text-4xl sm:text-5xl font-extrabold tracking-tight">
+                      {totalConducted > 0 ? `${overallPercentage.toFixed(1)}%` : '100%'}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--md-surface)]/70 text-[var(--md-on-surface)]">
+                      Target {threshold}%
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-medium opacity-85">
+                    {totalAttended} attended out of {totalConducted} conducted classes
+                  </p>
+                </div>
+
+                {/* Radial Ring Indicator */}
+                <div className="relative w-24 h-24 flex-shrink-0 flex items-center justify-center">
+                  <svg className="w-24 h-24 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r={radius}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.16"
+                      strokeWidth="10"
+                    />
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r={radius}
+                      fill="none"
+                      stroke={totalConducted === 0 || isOverallSafe ? 'var(--md-primary)' : 'var(--md-error)'}
+                      strokeWidth="10"
+                      strokeLinecap="round"
+                      strokeDasharray={circumference}
+                      strokeDashoffset={strokeOffset}
+                      className="transition-all duration-700"
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    {totalConducted === 0 ? (
+                      <ShieldCheck className="w-6 h-6 text-[var(--md-primary)]" />
+                    ) : isOverallSafe ? (
+                      <CheckCircle2 className="w-6 h-6 text-[var(--md-primary)]" />
+                    ) : (
+                      <AlertTriangle className="w-6 h-6 text-[var(--md-error)]" />
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <div className="text-xs sm:text-sm font-semibold">
+                  {inDangerCount === 0 ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-[var(--md-primary)]" />
+                      All {courses.length} subjects safely above {threshold}%
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[var(--md-error)] font-bold">
+                      <AlertTriangle className="w-4 h-4" />
+                      {inDangerCount} {inDangerCount === 1 ? 'subject needs' : 'subjects need'} attention
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsWhatIfOpen(true)}
+                    className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[var(--md-surface)]/80 text-[var(--md-on-surface)] hover:bg-[var(--md-surface)] m3-spring cursor-pointer"
+                  >
+                    What-If
+                  </button>
+                  <button
+                    onClick={onNavigateToAttendance}
+                    className="px-4 py-1.5 rounded-full text-xs font-bold bg-[var(--md-primary)] text-[var(--md-on-primary)] inline-flex items-center gap-1 m3-spring cursor-pointer"
+                  >
+                    Details <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
           <div className="bg-gradient-to-br from-indigo-600 via-indigo-700 to-indigo-900 rounded-3xl p-5 sm:p-7 text-white shadow-xl shadow-indigo-100 dark:shadow-none space-y-5 relative overflow-hidden">
             <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-44 h-44 bg-white/5 rounded-full pointer-events-none" />
 
@@ -466,6 +585,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onNavigateToAttendance, 
               </button>
             </div>
           </div>
+          )}
 
           {/* Today's Classes Section (One-tap logging) */}
           <TodayClassesSection

@@ -1,7 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="128" fill="#4f46e5" />
-  <path d="M256 120 L400 200 L256 280 L112 200 Z" fill="#ffffff" />
-  <path d="M160 236 L160 330 C160 370 352 370 352 330 L352 236 L256 288 Z" fill="#ffffff" opacity="0.9" />
-  <path d="M370 215 L390 280 L395 350" stroke="#fbbf24" stroke-width="12" stroke-linecap="round" fill="none" />
-  <circle cx="395" cy="358" r="10" fill="#fbbf24" />
+  <defs>
+    <linearGradient id="spiritBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="120" fill="url(#spiritBg)" />
+  <path d="M256,136 L392,208 L256,280 L120,208 Z" fill="#FFFFFF" />
+  <path d="M168,242 L168,324 C168,360 344,360 344,324 L344,242 L256,288 Z" fill="#F8FAFC" opacity="0.95" />
+  <path d="M256,208 L368,224 L376,330" stroke="#FBBF24" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <circle cx="376" cy="338" r="14" fill="#FBBF24" />
+  <path d="M294,324 L318,348 L362,300" stroke="#34D399" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none" />
 </svg>

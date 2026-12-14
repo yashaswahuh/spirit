@@ -18,7 +18,7 @@ import { db } from '../db/dexie';
 import { Course, GradeResult, AttendanceStats } from '../types';
 import { PageContainer } from '../components/layout/PageContainer';
 import { computeCourseAttendanceStats } from '../engine/attendance';
-import { getLabAttendanceRule } from '../utils/preferences';
+import { getLabAttendanceRule, useUiStyle } from '../utils/preferences';
 import { calculateCourseMarks, checkCourseEligibility } from '../engine/marks';
 import { calculateSgpa, calculateCgpa, CourseAttemptRecord } from '../engine/gpa';
 import { CourseMarksModal } from '../components/grades/CourseMarksModal';
@@ -207,16 +207,32 @@ export const GradesScreen: React.FC = () => {
     .sort((a, b) => b.min_percentage - a.min_percentage)
     .find(d => cgpaResult.percentage >= d.min_percentage);
 
+  const isExpressive = useUiStyle() === 'expressive';
+
   return (
     <PageContainer maxWidth="xl" className="space-y-6 animate-fade-in pb-12">
       {/* Header & Planning Tools Strip */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-gray-800">
+      <div
+        className={`flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 ${
+          isExpressive ? '' : 'border-b border-gray-100 dark:border-gray-800'
+        }`}
+      >
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight flex items-center gap-2.5">
-            <GraduationCap className="w-7 h-7 text-indigo-600" />
+          <h2
+            className={`text-xl sm:text-2xl tracking-tight flex items-center gap-2.5 ${
+              isExpressive
+                ? 'font-extrabold text-[var(--md-on-surface)]'
+                : 'font-black text-gray-900 dark:text-white'
+            }`}
+          >
+            <GraduationCap className={`w-7 h-7 ${isExpressive ? 'text-[var(--md-primary)]' : 'text-indigo-600'}`} />
             Marks & Grades
           </h2>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+          <p
+            className={`text-xs sm:text-sm mt-0.5 ${
+              isExpressive ? 'text-[var(--md-on-surface-variant)]' : 'text-gray-500 dark:text-gray-400'
+            }`}
+          >
             {program?.degree_type || 'Degree'} ({program?.branch_department || 'General'}) •{' '}
             {program?.start_year ? `Batch ${program.start_year}–${program.start_year + (program.duration_years || 4)} (Est. End: ${program.start_year + (program.duration_years || 4)}) • ` : ''}
             {program?.entry_type === 'lateral' ? 'Lateral Entry (Starts Sem 3)' : 'Regular Entry'}
@@ -231,16 +247,24 @@ export const GradesScreen: React.FC = () => {
               setRequiredMarksCourseId(null);
               setIsRequiredMarksOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 rounded-xl text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-colors ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] m3-spring'
+                : 'rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50'
+            }`}
           >
-            <Target className="w-3.5 h-3.5 text-indigo-600" />
+            <Target className="w-3.5 h-3.5" />
             Required Marks
           </button>
 
           <button
             type="button"
             onClick={() => setIsSimulatorOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-semibold shadow-sm transition-colors"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold transition-colors ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] m3-spring'
+                : 'rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-700 dark:text-gray-300 shadow-sm'
+            }`}
           >
             <Calculator className="w-3.5 h-3.5 text-indigo-600" />
             Simulator
@@ -249,7 +273,11 @@ export const GradesScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsPlannerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-semibold shadow-sm transition-colors"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold transition-colors ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] m3-spring'
+                : 'rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-700 dark:text-gray-300 shadow-sm'
+            }`}
           >
             <TrendingUp className="w-3.5 h-3.5 text-emerald-600" />
             Target CGPA
@@ -258,7 +286,11 @@ export const GradesScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsTermManagerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-semibold shadow-sm transition-colors"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold transition-colors ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] m3-spring'
+                : 'rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-700 dark:text-gray-300 shadow-sm'
+            }`}
           >
             <Calendar className="w-3.5 h-3.5 text-indigo-600" />
             Terms & Backlogs
@@ -267,7 +299,11 @@ export const GradesScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsSchemeModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-700 dark:text-gray-300 rounded-xl text-xs font-semibold shadow-sm transition-colors"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold transition-colors ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] m3-spring'
+                : 'rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 text-gray-700 dark:text-gray-300 shadow-sm'
+            }`}
           >
             <Sliders className="w-3.5 h-3.5 text-indigo-600" />
             Scheme & Scale
@@ -278,26 +314,44 @@ export const GradesScreen: React.FC = () => {
       {/* Summary Cards: SGPA, CGPA, Backlogs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Term SGPA Hero */}
-        <div className="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white rounded-3xl p-5 sm:p-6 shadow-md relative overflow-hidden flex flex-col justify-between">
+        <div
+          className={`p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between ${
+            isExpressive
+              ? 'm3-card-tonal shadow-sm'
+              : 'bg-gradient-to-br from-indigo-600 to-indigo-800 text-white rounded-3xl shadow-md'
+          }`}
+        >
           <div className="flex items-start justify-between">
             <div>
-              <span className="text-xs uppercase font-bold tracking-wider text-indigo-200 block">
+              <span
+                className={`text-xs uppercase font-bold tracking-wider block ${
+                  isExpressive ? 'opacity-80' : 'text-indigo-200'
+                }`}
+              >
                 {currentTerm?.name || 'Current Term'} SGPA
               </span>
               <div className="flex items-baseline gap-2 mt-2">
                 <span className="text-4xl sm:text-5xl font-black tracking-tight">
                   {sgpaResult.sgpa.toFixed(2)}
                 </span>
-                <span className="text-sm text-indigo-200 font-mono">
+                <span className={`text-sm font-mono ${isExpressive ? 'opacity-70' : 'text-indigo-200'}`}>
                   / {gradingScheme?.scheme_data?.max_point || 10}
                 </span>
               </div>
             </div>
-            <div className="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center text-white flex-shrink-0">
+            <div
+              className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 ${
+                isExpressive ? 'bg-[var(--md-primary)] text-[var(--md-on-primary)]' : 'bg-white/10 backdrop-blur-sm text-white'
+              }`}
+            >
               <Award className="w-5 h-5" />
             </div>
           </div>
-          <div className="mt-4 pt-3 border-t border-indigo-500/40 flex items-center justify-between text-xs text-indigo-100">
+          <div
+            className={`mt-4 pt-3 flex items-center justify-between text-xs ${
+              isExpressive ? 'border-t border-black/10 dark:border-white/10 opacity-85' : 'border-t border-indigo-500/40 text-indigo-100'
+            }`}
+          >
             <span>{sgpaResult.gpa_credits} GPA Credits</span>
             <span>{termCourses.length} Courses</span>
           </div>

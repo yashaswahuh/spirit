@@ -23,9 +23,13 @@ import {
   setLabAttendanceRule,
   getDefaultSplitAttendance,
   setDefaultSplitAttendance,
+  getUiStylePreference,
+  setUiStylePreference,
+  applyUiStyle,
   exportPreferencesSnapshot,
   restorePreferencesSnapshot,
 } from '../preferences';
+import { generateM3ExpressiveTokens, applyM3ExpressiveTokens } from '../m3Theme';
 import { COURSE_COLOR_PRESETS } from '../../components/common/CourseColorPicker';
 
 describe('User Preferences & Accent Customization', () => {
@@ -224,5 +228,38 @@ describe('User Preferences & Accent Customization', () => {
     setDefaultSplitAttendance(true);
     expect(getDefaultSplitAttendance()).toBe(true);
     expect(localStorage.getItem('spirit_default_split_attendance')).toBe('true');
+  });
+
+  it('defaults uiStyle to expressive, toggles to classic, and persists in snapshots', () => {
+    expect(getUiStylePreference()).toBe('expressive');
+    applyUiStyle();
+    expect(document.documentElement.dataset.ui).toBe('expressive');
+
+    setUiStylePreference('classic');
+    expect(getUiStylePreference()).toBe('classic');
+    expect(document.documentElement.dataset.ui).toBe('classic');
+
+    const snapshot = exportPreferencesSnapshot();
+    expect(snapshot.uiStyle).toBe('classic');
+
+    localStorage.clear();
+    expect(getUiStylePreference()).toBe('expressive');
+
+    restorePreferencesSnapshot(snapshot);
+    expect(getUiStylePreference()).toBe('classic');
+    expect(document.documentElement.dataset.ui).toBe('classic');
+  });
+
+  it('generates and applies Material 3 Expressive tokens from seed hex', () => {
+    const lightTokens = generateM3ExpressiveTokens('#4f46e5', false);
+    const darkTokens = generateM3ExpressiveTokens('#4f46e5', true);
+
+    expect(lightTokens.primary).toMatch(/^#[0-9a-fA-F]{6}$/);
+    expect(lightTokens.surface).toMatch(/^#[0-9a-fA-F]{6}$/);
+    expect(darkTokens.surface).not.toBe(lightTokens.surface);
+
+    applyM3ExpressiveTokens('#059669', false);
+    expect(document.documentElement.style.getPropertyValue('--md-primary')).toMatch(/^#[0-9a-fA-F]{6}$/);
+    expect(document.documentElement.style.getPropertyValue('--md-surface-container-low')).toMatch(/^#[0-9a-fA-F]{6}$/);
   });
 });

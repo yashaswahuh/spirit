@@ -28,7 +28,12 @@ import {
   RotateCcw,
   Check,
   RefreshCw,
+  Wand2,
+  HeartHandshake,
+  History,
+  ExternalLink,
 } from 'lucide-react';
+import { CHANGELOG_ENTRIES, OPEN_SOURCE_CREDITS } from '../data/changelog';
 import { db } from '../db/dexie';
 import { seedDemoData, hasDemoData, clearDemoData, resetDatabase } from '../db/repositories/setup.repo';
 import { syncAllCoursesAttendanceWeights } from '../db/repositories/attendance.repo';
@@ -68,6 +73,9 @@ import {
   setLabAttendanceRule,
   getDefaultSplitAttendance,
   setDefaultSplitAttendance,
+  UiStylePreference,
+  useUiStyle,
+  setUiStylePreference,
 } from '../utils/preferences';
 import {
   getNotificationPermission,
@@ -145,6 +153,8 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
   const [thresholdSaved, setThresholdSaved] = useState(false);
 
   // Preference states
+  const uiStyle = useUiStyle();
+  const isExpressive = uiStyle === 'expressive';
   const [accent, setAccentState] = useState<AccentPreference>(getAccentPreference);
   const [weekStart, setWeekStartState] = useState<WeekStartDay>(getWeekStartDay);
   const [timeFormat, setTimeFormatState] = useState<TimeFormat>(getTimeFormat);
@@ -260,6 +270,10 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
   const handleAccentChange = (newAccent: AccentPreference) => {
     setAccentPreference(newAccent);
     setAccentState(newAccent);
+  };
+
+  const handleUiStyleToggle = (nextStyle: UiStylePreference) => {
+    setUiStylePreference(nextStyle);
   };
 
   const handleWeekStartChange = (day: WeekStartDay) => {
@@ -466,6 +480,37 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
               <Palette className="w-3.5 h-3.5 text-indigo-600" />
               {t.settings.display}
             </h3>
+
+            {/* Material 3 Expressive UI Toggle */}
+            <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1.5">
+                    <Wand2 className="w-3.5 h-3.5 text-indigo-600" />
+                    Material 3 Expressive UI
+                  </span>
+                  <span className="text-[11px] text-gray-500 dark:text-gray-400 block mt-0.5">
+                    Tonal HCT surfaces, floating pill navigation, and organic shapes
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isExpressive}
+                  aria-label="Toggle Material 3 Expressive UI"
+                  onClick={() => handleUiStyleToggle(isExpressive ? 'classic' : 'expressive')}
+                  className={`relative inline-flex h-7 w-12 flex-shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                    isExpressive ? 'bg-indigo-600' : 'bg-gray-300 dark:bg-gray-700'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                      isExpressive ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
 
             {/* Theme Selector (Light / Dark / System) */}
             <div className="space-y-1.5">
@@ -1143,6 +1188,38 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
             </span>
           </div>
 
+          {/* Open-Source Design & Library Credits */}
+          <div className="bg-white dark:bg-gray-900 p-5 sm:p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-3">
+            <h3 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+              <HeartHandshake className="w-3.5 h-3.5 text-indigo-600" />
+              Design & Open-Source Credits
+            </h3>
+            <div className="space-y-2.5">
+              {OPEN_SOURCE_CREDITS.map(credit => (
+                <a
+                  key={credit.name}
+                  href={credit.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block p-3 rounded-2xl bg-gray-50 dark:bg-gray-800/60 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+                      {credit.name}
+                      <ExternalLink className="w-3 h-3 text-gray-400" />
+                    </span>
+                    <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">
+                      {credit.license}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
+                    {credit.description}
+                  </p>
+                </a>
+              ))}
+            </div>
+          </div>
+
           {/* About / Version Footer */}
           <div className="text-center text-[11px] text-gray-400 dark:text-gray-500 space-y-1">
             <p className="font-semibold text-gray-600 dark:text-gray-400">
@@ -1152,6 +1229,52 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Changelog at Bottom of Settings */}
+      <section
+        aria-label="Changelog"
+        className="bg-white dark:bg-gray-900 p-5 sm:p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm space-y-4"
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+            <History className="w-3.5 h-3.5 text-indigo-600" />
+            Changelog
+          </h3>
+          <span className="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+            Latest: v{CURRENT_SITE_VERSION}
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {CHANGELOG_ENTRIES.map((entry, idx) => (
+            <div
+              key={entry.version}
+              className={`p-3.5 rounded-2xl ${
+                idx === 0
+                  ? 'bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50'
+                  : 'bg-gray-50 dark:bg-gray-800/50'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 font-mono">
+                    {entry.version}
+                  </span>
+                  <span className="text-xs font-bold text-gray-900 dark:text-white">
+                    {entry.title}
+                  </span>
+                </div>
+                <span className="text-[11px] font-mono text-gray-400 whitespace-nowrap shrink-0">{entry.date}</span>
+              </div>
+              <ul className="mt-2 space-y-1 text-[11px] text-gray-600 dark:text-gray-300 list-disc list-inside">
+                {entry.highlights.map(item => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {isTasksOpen && (
         <TasksTrackerModal

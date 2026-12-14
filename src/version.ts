@@ -6,6 +6,6 @@
  *   Increments by +0.0.1 on every dist-ota update unless specifically overridden.
  * - CURRENT_BUILD_NUMBER: Incremental build sequence number.
  */
-export const CURRENT_APP_VERSION = '1.0.1';
-export const CURRENT_SITE_VERSION = '1.0.7';
-export const CURRENT_BUILD_NUMBER = 1007;
+export const CURRENT_APP_VERSION = '2.0.0';
+export const CURRENT_SITE_VERSION = '2.0.0';
+export const CURRENT_BUILD_NUMBER = 2000;

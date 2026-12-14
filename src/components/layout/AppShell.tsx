@@ -4,6 +4,7 @@ import { db } from '../../db/dexie';
 import { Sidebar } from './Sidebar';
 import { BottomNav, NavTab } from './BottomNav';
 import { Header } from './Header';
+import { useUiStyle } from '../../utils/preferences';
 
 export interface AppShellProps {
   children: React.ReactNode;
@@ -31,9 +32,17 @@ export const AppShell: React.FC<AppShellProps> = ({
   const pendingTasksCount = useLiveQuery(
     () => db.task.filter(t => t.deleted_at === null && !t.done).count()
   ) || 0;
+  const uiStyle = useUiStyle();
+  const isExpressive = uiStyle === 'expressive';
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-black font-sans antialiased text-gray-900 dark:text-gray-100 flex flex-col lg:flex-row">
+    <div
+      className={`min-h-screen font-sans antialiased flex flex-col lg:flex-row ${
+        isExpressive
+          ? 'bg-[var(--md-surface)] text-[var(--md-on-surface)]'
+          : 'bg-gray-50 dark:bg-black text-gray-900 dark:text-gray-100'
+      }`}
+    >
       {/* 1. Desktop Left Sidebar (Visible at >= 1024px) */}
       <Sidebar
         activeTab={activeTab}
@@ -61,7 +70,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
 
         {/* Content Area with bottom padding on mobile for BottomNav */}
-        <main className="flex-1 pb-20 lg:pb-8 overflow-y-auto">
+        <main className={`flex-1 overflow-y-auto ${isExpressive ? 'pb-28 lg:pb-10' : 'pb-20 lg:pb-8'}`}>
           {children}
         </main>
 

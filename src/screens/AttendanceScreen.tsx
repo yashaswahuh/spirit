@@ -17,7 +17,7 @@ import { ClearAttendanceModal } from '../components/attendance/ClearAttendanceMo
 import { createCourse, updateCourse, deleteCourse } from '../db/repositories/course.repo';
 import { markAttendance, deleteAttendanceRecord, syncAllCoursesAttendanceWeights, reconcileSaturdayAttendanceRecords } from '../db/repositories/attendance.repo';
 import { PageContainer } from '../components/layout/PageContainer';
-import { getLabAttendanceRule } from '../utils/preferences';
+import { getLabAttendanceRule, useUiStyle } from '../utils/preferences';
 import { timeToMinutes, resolveDaySchedule, resolveSlotAttendanceWeight, calculateCourseMaxConductedTillDate } from '../engine/timetable';
 
 export const AttendanceScreen: React.FC = () => {
@@ -402,15 +402,31 @@ export const AttendanceScreen: React.FC = () => {
     }
   };
 
+  const isExpressive = useUiStyle() === 'expressive';
+
   return (
     <PageContainer maxWidth="xl" className="space-y-6 animate-fade-in">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-gray-100 dark:border-gray-800">
+      <div
+        className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 ${
+          isExpressive ? '' : 'border-b border-gray-100 dark:border-gray-800'
+        }`}
+      >
         <div>
-          <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white tracking-tight">
+          <h2
+            className={`text-xl sm:text-2xl tracking-tight ${
+              isExpressive
+                ? 'font-extrabold text-[var(--md-on-surface)]'
+                : 'font-black text-gray-900 dark:text-white'
+            }`}
+          >
             Attendance Management
           </h2>
-          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+          <p
+            className={`text-xs sm:text-sm ${
+              isExpressive ? 'text-[var(--md-on-surface-variant)]' : 'text-gray-500 dark:text-gray-400'
+            }`}
+          >
             {courses.length} subjects enrolled in {activeTerm?.name || 'Current Term'}
           </p>
         </div>
@@ -421,10 +437,18 @@ export const AttendanceScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsCatchUpOpen(true)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all min-h-[42px] border ${
-              unmarkedCount > 0
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
-                : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50'
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-all min-h-[42px] ${
+              isExpressive
+                ? `rounded-full m3-spring ${
+                    unmarkedCount > 0
+                      ? 'bg-[var(--md-tertiary-container)] text-[var(--md-on-tertiary-container)]'
+                      : 'bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)]'
+                  }`
+                : `rounded-xl border ${
+                    unmarkedCount > 0
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300'
+                      : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50'
+                  }`
             }`}
           >
             <CalendarCheck className="w-4 h-4 text-amber-600" />
@@ -440,9 +464,13 @@ export const AttendanceScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsWhatIfOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-indigo-600 dark:text-indigo-400 hover:bg-gray-50 transition-all min-h-[42px]"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-all min-h-[42px] ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-primary)] m3-spring'
+                : 'rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-indigo-600 dark:text-indigo-400 hover:bg-gray-50'
+            }`}
           >
-            <Sparkles className="w-4 h-4 text-indigo-500" />
+            <Sparkles className="w-4 h-4" />
             What-If Planner
           </button>
 
@@ -450,7 +478,11 @@ export const AttendanceScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setIsReportOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-emerald-600 dark:text-emerald-400 hover:bg-gray-50 transition-all min-h-[42px]"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-all min-h-[42px] ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-surface-container-high)] text-[var(--md-on-surface)] m3-spring'
+                : 'rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-emerald-600 dark:text-emerald-400 hover:bg-gray-50'
+            }`}
           >
             <FileText className="w-4 h-4 text-emerald-500" />
             Report
@@ -463,10 +495,14 @@ export const AttendanceScreen: React.FC = () => {
               setClearInitialCourseId(null);
               setIsClearAttendanceOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-all min-h-[42px]"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-all min-h-[42px] ${
+              isExpressive
+                ? 'rounded-full bg-[var(--md-error-container)] text-[var(--md-on-error-container)] m3-spring'
+                : 'rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30'
+            }`}
             title="Clear logged attendance data without deleting subjects or timetable"
           >
-            <RotateCcw className="w-4 h-4 text-rose-500" />
+            <RotateCcw className="w-4 h-4" />
             Clear Logs
           </button>
 
@@ -477,7 +513,11 @@ export const AttendanceScreen: React.FC = () => {
                 setEditingCourse(undefined);
                 setIsModalOpen(true);
               }}
-              className="flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm py-2 px-3.5 rounded-xl shadow-md shadow-indigo-200 dark:shadow-none transition-all min-h-[42px]"
+              className={`flex items-center justify-center gap-1.5 font-semibold text-xs sm:text-sm py-2 px-4 transition-all min-h-[42px] ${
+                isExpressive
+                  ? 'rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] m3-spring shadow-sm'
+                  : 'rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 dark:shadow-none'
+              }`}
             >
               <Plus className="w-4 h-4" />
               Add Subject
@@ -487,14 +527,28 @@ export const AttendanceScreen: React.FC = () => {
       </div>
 
       {/* Main Mode Switcher: Subjects vs Day Log */}
-      <div className="flex border-b border-gray-200 dark:border-gray-800">
+      <div
+        className={
+          isExpressive
+            ? 'inline-flex p-1 rounded-full bg-[var(--md-surface-container)] gap-1'
+            : 'flex border-b border-gray-200 dark:border-gray-800'
+        }
+      >
         <button
           onClick={() => setActiveTab('subjects')}
-          className={`pb-3 px-4 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
-            activeTab === 'subjects'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
-          }`}
+          className={
+            isExpressive
+              ? `px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all m3-spring cursor-pointer ${
+                  activeTab === 'subjects'
+                    ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] shadow-xs'
+                    : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]'
+                }`
+              : `pb-3 px-4 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
+                  activeTab === 'subjects'
+                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
+                }`
+          }
         >
           <LayoutGrid className="w-4 h-4" />
           Subjects Overview ({courses.length})
@@ -502,11 +556,19 @@ export const AttendanceScreen: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('day_log')}
-          className={`pb-3 px-4 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
-            activeTab === 'day_log'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
-              : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
-          }`}
+          className={
+            isExpressive
+              ? `px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 transition-all m3-spring cursor-pointer ${
+                  activeTab === 'day_log'
+                    ? 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] shadow-xs'
+                    : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]'
+                }`
+              : `pb-3 px-4 text-xs sm:text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
+                  activeTab === 'day_log'
+                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
+                }`
+          }
         >
           <CalendarDays className="w-4 h-4" />
           Day-by-Day Log
