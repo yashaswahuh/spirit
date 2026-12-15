@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yashaswahuh.spirit.data.model.CourseEntity
+import com.yashaswahuh.spirit.engine.TimetableEngine
 import com.yashaswahuh.spirit.ui.SpiritUiState
 import com.yashaswahuh.spirit.ui.SpiritViewModel
 import com.yashaswahuh.spirit.ui.components.*
@@ -47,6 +48,24 @@ fun AttendanceScreen(state: SpiritUiState, viewModel: SpiritViewModel) {
 
     val termCourses = remember(state.courses, state.activeTerm) {
         state.activeTerm?.let { t -> state.courses.filter { it.termId == t.id } } ?: state.courses
+    }
+    val courseMap = remember(state.courses) { state.courses.associateBy { it.id } }
+    val pickedSchedule = remember(
+        pickedDate, state.versions, state.slots, state.calendarEvents, state.overrides, state.activeTerm, state.tasks
+    ) {
+        TimetableEngine.resolveDaySchedule(
+            dateStr = pickedDate,
+            versions = state.versions,
+            slots = state.slots,
+            calendarEvents = state.calendarEvents,
+            overrides = state.overrides,
+            workingDays = state.activeTerm?.workingDays ?: listOf(1, 2, 3, 4, 5, 6),
+            saturdayRule = state.activeTerm?.saturdayRule,
+            examTasks = state.tasks
+        )
+    }
+    val pickedRecords = remember(state.attendanceRecords, pickedDate) {
+        state.attendanceRecords.filter { it.deletedAt == null && it.date == pickedDate }
     }
 
     val filtered = remember(termCourses, state.statsByCourse, filterMode, searchQuery) {
@@ -142,36 +161,59 @@ fun AttendanceScreen(state: SpiritUiState, viewModel: SpiritViewModel) {
                 }
             }
 
-            items(termCourses, key = { it.id }) { course ->
-                val dayRec = state.attendanceRecords.firstOrNull {
-                    it.deletedAt == null && it.date == pickedDate && it.courseId == course.id
-                }
-                SpiritCard(
-                    modifier = Modifier.animateItem(),
-                    accentHex = course.color
-                ) {
-                    Text(course.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        dayRec?.status?.replace("_", " ")?.replaceFirstChar { it.uppercase() } ?: "Not marked on $pickedDate",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (pickedSchedule.isHoliday) {
+                item {
+                    SpiritEmptyState(
+                        icon = Icons.Rounded.EventBusy,
+                        title = "Holiday",
+                        subtitle = pickedSchedule.holidayNote ?: "No classes scheduled on $pickedDate."
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf(
-                            Triple("present", "P", Color(0xFF10B981)),
-                            Triple("absent", "A", Color(0xFFF43F5E)),
-                            Triple("medical", "M", Color(0xFFF59E0B)),
-                            Triple("duty_leave", "DL", MaterialTheme.colorScheme.primary)
-                        ).forEach { (st, lbl, col) ->
-                            SpiritActionPill(
-                                label = lbl,
-                                selected = dayRec?.status == st,
-                                onClick = { viewModel.markAttendance(course.id, pickedDate, null, st, 1.0, course.type) },
-                                selectedContainerColor = col,
-                                selectedContentColor = Color.White,
-                                modifier = Modifier.weight(1f)
-                            )
+                }
+            } else if (pickedSchedule.isNonWorkingDay || pickedSchedule.slots.isEmpty()) {
+                item {
+                    SpiritEmptyState(
+                        icon = Icons.Rounded.EventAvailable,
+                        title = "No Classes Scheduled",
+                        subtitle = "No timetable slots scheduled for $pickedDate."
+                    )
+                }
+            } else {
+                items(pickedSchedule.slots, key = { "$pickedDate-${it.id}" }) { slot ->
+                    val course = courseMap[slot.courseId]
+                    val dayRec = pickedRecords.firstOrNull {
+                        it.courseId == slot.courseId && (it.slotId == slot.id || it.slotId == null)
+                    }
+                    val weight = TimetableEngine.resolveSlotAttendanceWeight(slot, course, state.preferences.labAttendanceRule)
+                    SpiritCard(
+                        modifier = Modifier.animateItem(),
+                        accentHex = course?.color ?: "#6366F1"
+                    ) {
+                        Text(course?.name ?: "Class", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            "${slot.startTime}–${slot.endTime} • ${formatCourseType(slot.componentType)}" +
+                                (slot.room?.let { " • $it" } ?: "") +
+                                " • " + (dayRec?.status?.replace("_", " ")?.replaceFirstChar { it.uppercase() } ?: "Not marked"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            listOf(
+                                Triple("present", "P", Color(0xFF10B981)),
+                                Triple("absent", "A", Color(0xFFF43F5E)),
+                                Triple("cancelled", "C", Color(0xFF64748B)),
+                                Triple("medical", "M", Color(0xFFF59E0B)),
+                                Triple("duty_leave", "DL", MaterialTheme.colorScheme.primary)
+                            ).forEach { (st, lbl, col) ->
+                                SpiritActionPill(
+                                    label = lbl,
+                                    selected = dayRec?.status == st,
+                                    onClick = { viewModel.markAttendance(slot.courseId, pickedDate, slot.id, st, weight, slot.componentType) },
+                                    selectedContainerColor = col,
+                                    selectedContentColor = Color.White,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
