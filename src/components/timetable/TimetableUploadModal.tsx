@@ -41,6 +41,8 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
 }) => {
   const [inputText, setInputText] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [isScanningImage, setIsScanningImage] = useState(false);
   const [parseResult, setParseResult] = useState<ParsedTimetableResult | null>(null);
   const [replaceExistingSlots, setReplaceExistingSlots] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -62,11 +64,41 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setFileName(file.name);
+    setErrorMessage(null);
+
+    if (file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file);
+      setPreviewImageUrl(url);
+      const TextDetectorCtor = (window as any).TextDetector;
+      if (TextDetectorCtor) {
+        setIsScanningImage(true);
+        try {
+          const bitmap = await createImageBitmap(file);
+          const detector = new TextDetectorCtor();
+          const blocks: Array<{ rawValue: string }> = await detector.detect(bitmap);
+          const text = blocks.map(b => b.rawValue).join('\n');
+          if (text.trim()) {
+            handleTextChange(text);
+          } else {
+            setErrorMessage('No text detected in screenshot. Paste or edit lines below.');
+          }
+        } catch {
+          setErrorMessage('Browser OCR could not read this screenshot. Paste or type rows below, or use the native Android app for offline ML Kit OCR.');
+        } finally {
+          setIsScanningImage(false);
+        }
+      } else {
+        setErrorMessage('Screenshot preview loaded. Your browser does not expose native TextDetector OCR — paste/type rows below or scan on the native Android app.');
+      }
+      return;
+    }
+
+    setPreviewImageUrl(null);
     const reader = new FileReader();
     reader.onload = evt => {
       const content = evt.target?.result as string;
@@ -209,16 +241,16 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
               Drag & drop or select timetable file
             </p>
             <p className="text-[11px] text-gray-400 mt-0.5">
-              Supports .csv, .tsv, .txt, or spreadsheet paste (Excel / Google Sheets)
+              Supports screenshot images, .csv, .tsv, .txt, .json, or spreadsheet paste
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <label className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors shadow-sm">
-              <span>Browse File</span>
+              <span>{isScanningImage ? 'Scanning...' : 'Upload Screenshot / File'}</span>
               <input
                 type="file"
-                accept=".csv,.tsv,.txt,.json"
+                accept="image/*,.csv,.tsv,.txt,.json"
                 onChange={handleFileUpload}
                 className="hidden"
               />
@@ -239,6 +271,14 @@ export const TimetableUploadModal: React.FC<TimetableUploadModalProps> = ({
               <FileText className="w-3.5 h-3.5" />
               {fileName}
             </div>
+          )}
+
+          {previewImageUrl && (
+            <img
+              src={previewImageUrl}
+              alt="Uploaded timetable screenshot preview"
+              className="mt-2 max-h-44 mx-auto rounded-xl border border-gray-200 dark:border-gray-700 object-contain"
+            />
           )}
         </div>
 

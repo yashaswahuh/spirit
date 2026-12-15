@@ -112,6 +112,9 @@ dependencies {
     // WorkManager for local reminders
     implementation("androidx.work:work-runtime-ktx:2.10.1")
 
+    // On-device OCR for timetable screenshot import (100% offline)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+
     // Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")

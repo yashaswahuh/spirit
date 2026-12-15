@@ -358,6 +358,81 @@ class SpiritViewModel(application: Application) : AndroidViewModel(application) 
         dao.upsertTimetableSlot(slot.copy(deletedAt = now, updatedAt = now))
     }
 
+    fun importParsedTimetable(parsed: ParsedTimetable, replaceExisting: Boolean) = viewModelScope.launch {
+        if (parsed.slots.isEmpty()) {
+            notify("No timetable slots to import")
+            return@launch
+        }
+        val state = uiState.value
+        val termId = state.activeTerm?.id ?: state.terms.firstOrNull()?.id ?: return@launch
+        val now = nowIso()
+
+        val versionId = state.versions.firstOrNull()?.id ?: uuid().also { newVerId ->
+            dao.upsertTimetableVersion(
+                TimetableVersionEntity(
+                    id = newVerId,
+                    createdAt = now,
+                    updatedAt = now,
+                    termId = termId,
+                    name = "Imported Schedule",
+                    effectiveFrom = state.activeTerm?.startDate ?: LocalDate.now().toString()
+                )
+            )
+        }
+
+        val keyToCourseId = mutableMapOf<String, String>()
+        val newCourses = mutableListOf<CourseEntity>()
+        for (c in parsed.courses) {
+            if (c.existingCourseId != null) {
+                keyToCourseId[c.key] = c.existingCourseId
+            } else {
+                val cid = uuid()
+                keyToCourseId[c.key] = cid
+                newCourses.add(
+                    CourseEntity(
+                        id = cid,
+                        createdAt = now,
+                        updatedAt = now,
+                        termId = termId,
+                        name = c.name,
+                        code = c.code,
+                        credits = if (c.type == "lab") 2.0 else 3.0,
+                        type = c.type,
+                        color = c.color
+                    )
+                )
+            }
+        }
+        if (newCourses.isNotEmpty()) dao.upsertCourses(newCourses)
+
+        if (replaceExisting) {
+            val toDelete = state.slots.filter { it.deletedAt == null && (it.versionId == null || it.versionId == versionId) }
+            if (toDelete.isNotEmpty()) {
+                dao.upsertTimetableSlots(toDelete.map { it.copy(deletedAt = now, updatedAt = now) })
+            }
+        }
+
+        val newSlots = parsed.slots.mapNotNull { s ->
+            val cid = keyToCourseId[s.courseKey] ?: return@mapNotNull null
+            TimetableSlotEntity(
+                id = uuid(),
+                createdAt = now,
+                updatedAt = now,
+                courseId = cid,
+                versionId = versionId,
+                weekday = s.weekday,
+                startTime = s.startTime,
+                endTime = s.endTime,
+                room = s.room,
+                componentType = s.componentType,
+                weight = s.weight
+            )
+        }
+        dao.upsertTimetableSlots(newSlots)
+        prefsRepo.incrementChanges()
+        notify("Imported ${newSlots.size} slots (${newCourses.size} new subjects)")
+    }
+
     fun saveTimetableVersion(name: String, effectiveFrom: String) = viewModelScope.launch {
         val termId = uiState.value.activeTerm?.id ?: return@launch
         val now = nowIso()

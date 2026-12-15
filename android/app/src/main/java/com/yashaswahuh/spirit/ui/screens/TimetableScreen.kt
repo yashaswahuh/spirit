@@ -1,9 +1,14 @@
 package com.yashaswahuh.spirit.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -18,6 +23,10 @@ import com.yashaswahuh.spirit.data.model.TimetableSlotEntity
 import com.yashaswahuh.spirit.ui.SpiritUiState
 import com.yashaswahuh.spirit.ui.SpiritViewModel
 import com.yashaswahuh.spirit.ui.components.*
+import com.yashaswahuh.spirit.util.TimetableImporter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,6 +35,7 @@ fun TimetableScreen(state: SpiritUiState, viewModel: SpiritViewModel) {
     var activeSection by remember { mutableIntStateOf(0) } // 0=Schedule, 1=Overrides, 2=Holidays/Rules
     var selectedWeekday by remember { mutableIntStateOf(1) }
     var showAddSlot by remember { mutableStateOf(false) }
+    var showImportSheet by remember { mutableStateOf(false) }
     var showAddVersion by remember { mutableStateOf(false) }
     var showAddOverride by remember { mutableStateOf(false) }
     var showAddHoliday by remember { mutableStateOf(false) }
@@ -64,6 +74,9 @@ fun TimetableScreen(state: SpiritUiState, viewModel: SpiritViewModel) {
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { showImportSheet = true }) {
+                            Icon(Icons.Rounded.DocumentScanner, contentDescription = "Scan or Upload Timetable")
+                        }
                         IconButton(onClick = { viewModel.exportTimetableIcs(context) }) {
                             Icon(Icons.Rounded.EventAvailable, contentDescription = "Export .ics")
                         }
@@ -463,5 +476,174 @@ fun TimetableScreen(state: SpiritUiState, viewModel: SpiritViewModel) {
             },
             dismissButton = { TextButton(onClick = { showTermSettings = false }) { Text("Cancel") } }
         )
+    }
+
+    if (showImportSheet) {
+        TimetableImportSheet(
+            state = state,
+            viewModel = viewModel,
+            onDismiss = { showImportSheet = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimetableImportSheet(
+    state: SpiritUiState,
+    viewModel: SpiritViewModel,
+    onDismiss: () -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var rawText by remember { mutableStateOf("") }
+    var isScanning by remember { mutableStateOf(false) }
+    var statusError by remember { mutableStateOf<String?>(null) }
+    var replaceExisting by remember { mutableStateOf(false) }
+
+    val parsed = remember(rawText, state.courses) {
+        if (rawText.isBlank()) null else TimetableImporter.parseTimetableText(rawText, state.courses)
+    }
+
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            isScanning = true
+            statusError = null
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.Default) {
+                        TimetableImporter.extractTextFromImage(context, uri)
+                    }
+                }.onSuccess { extracted ->
+                    rawText = extracted
+                    if (extracted.isBlank()) {
+                        statusError = "No text found in screenshot. Try a clearer crop."
+                    }
+                }.onFailure { err ->
+                    statusError = "OCR failed: ${err.message}"
+                }
+                isScanning = false
+            }
+        }
+    }
+
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            statusError = null
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            }.onSuccess { content ->
+                if (content.trimStart('\uFEFF').trimStart().startsWith("{") && content.contains("\"app\"") && content.contains("spirit")) {
+                    viewModel.importJsonBackup(content, "merge")
+                    onDismiss()
+                } else {
+                    rawText = content
+                }
+            }.onFailure { err ->
+                statusError = "Could not read file: ${err.message}"
+            }
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Scan or Upload Timetable", style = MaterialTheme.typography.titleLarge)
+            Text(
+                "Pick a timetable screenshot (offline on-device OCR) or upload a CSV / TXT / Spirit JSON file.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { imagePicker.launch("image/*") },
+                    enabled = !isScanning,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.ImageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (isScanning) "Scanning..." else "Screenshot", maxLines = 1, softWrap = false)
+                }
+                FilledTonalButton(
+                    onClick = { filePicker.launch(arrayOf("text/*", "application/json", "*/*")) },
+                    enabled = !isScanning,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("CSV / File", maxLines = 1, softWrap = false)
+                }
+            }
+
+            if (isScanning) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            statusError?.let { err ->
+                Text(err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+
+            OutlinedTextField(
+                value = rawText,
+                onValueChange = { rawText = it },
+                label = { Text("Extracted / Pasted Timetable (editable)") },
+                placeholder = { Text("Monday | 12:30-14:10 | DAA Lab 2\nMonday | 16:05-16:55 | DAA [Classroom 508]") },
+                minLines = 4,
+                maxLines = 8,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            parsed?.let { result ->
+                if (result.slots.isNotEmpty()) {
+                    SpiritCard(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)) {
+                        Text(
+                            "Detected ${result.slots.size} slots across ${result.courses.size} subjects",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            result.courses.joinToString(" • ") { it.name },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Replace existing timetable slots", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = replaceExisting, onCheckedChange = { replaceExisting = it })
+                    }
+
+                    Button(
+                        onClick = {
+                            viewModel.importParsedTimetable(result, replaceExisting)
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Import ${result.slots.size} Slots")
+                    }
+                } else if (result.warnings.isNotEmpty()) {
+                    Text(
+                        result.warnings.first(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
     }
 }

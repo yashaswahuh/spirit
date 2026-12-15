@@ -232,4 +232,30 @@ class EngineTests {
         assertEquals("2026-12-14T12:00:00.000Z", decodedAndroid.exportedAt)
         assertEquals("indigo", decodedAndroid.preferences?.accent)
     }
+
+    @Test
+    fun `timetable importer parses csv matrix and ocr pipe lines with afternoon times`() {
+        val ocrLines = """
+            Monday | 12:30 to 2:10 | B2 DAA (NG) Lab 2
+            Monday | 4:05 to 4:55 | DAA MRC [Classroom 508]
+            Wednesday | 1:20 to 2:10 | PS (PL) [Classroom 509]
+        """.trimIndent()
+        val parsed = com.yashaswahuh.spirit.util.TimetableImporter.parseTimetableText(ocrLines)
+        assertEquals(3, parsed.slots.size)
+        val first = parsed.slots.first()
+        assertEquals(1, first.weekday)
+        assertEquals("12:30", first.startTime)
+        assertEquals("14:10", first.endTime)
+        assertEquals("lab", first.componentType)
+        assertEquals(2.0, first.weight, 0.01)
+
+        val csv = """
+            Day, 09:00-09:55, 10:00-10:55
+            Monday, Operating Systems, Free
+            Tuesday, DBMS, Operating Systems
+        """.trimIndent()
+        val parsedCsv = com.yashaswahuh.spirit.util.TimetableImporter.parseTimetableText(csv)
+        assertEquals(3, parsedCsv.slots.size)
+        assertEquals(2, parsedCsv.courses.size)
+    }
 }
